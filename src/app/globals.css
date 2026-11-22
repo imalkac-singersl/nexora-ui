@@ -1,26 +1,184 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+ * Nexora palette — shades built around #161512 (ink-900).
+ * Use as bg-ink-900, text-ink-100, border-ink-700, etc.
+ */
+@theme {
+  --color-ink-50: #f5f3ee;
+  --color-ink-100: #e8e5dd;
+  --color-ink-200: #cfcbc1;
+  --color-ink-300: #a9a59a;
+  --color-ink-400: #85816f;
+  --color-ink-500: #5d5a50;
+  --color-ink-600: #403e37;
+  --color-ink-700: #2e2c27;
+  --color-ink-750: #262520;
+  --color-ink-800: #1e1d19;
+  --color-ink-900: #161512;
+  --color-ink-950: #0e0d0b;
+
+  /* Brand accents sampled from the logo */
+  --color-brand-cyan: #3fd4f5;
+  --color-brand-blue: #2b6ef2;
+  --color-brand-violet: #6b3ff5;
+
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+  --font-sans: var(--font-jetbrains-mono), ui-monospace, monospace;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  color-scheme: dark;
+  background: var(--color-ink-900);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-ink-900);
+  color: var(--color-ink-100);
+  font-family: var(--font-mono);
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-brand-violet) 45%, transparent);
+}
+
+/* Thin, unobtrusive scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-ink-600) transparent;
+}
+
+/* Rendered markdown inside assistant replies */
+.prose-nexora {
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+.prose-nexora > * + * {
+  margin-top: 0.9em;
+}
+.prose-nexora h1,
+.prose-nexora h2,
+.prose-nexora h3 {
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--color-ink-50);
+}
+.prose-nexora h1 { font-size: 1.35em; }
+.prose-nexora h2 { font-size: 1.2em; }
+.prose-nexora h3 { font-size: 1.05em; }
+.prose-nexora strong { color: var(--color-ink-50); font-weight: 700; }
+.prose-nexora a {
+  color: var(--color-brand-cyan);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.prose-nexora ul { list-style: disc; padding-left: 1.4em; }
+.prose-nexora ol { list-style: decimal; padding-left: 1.4em; }
+.prose-nexora li + li { margin-top: 0.3em; }
+.prose-nexora blockquote {
+  border-left: 2px solid var(--color-ink-600);
+  padding-left: 1em;
+  color: var(--color-ink-300);
+}
+.prose-nexora :not(pre) > code {
+  background: var(--color-ink-750);
+  border: 1px solid var(--color-ink-700);
+  border-radius: 0.35rem;
+  padding: 0.1em 0.35em;
+  font-size: 0.9em;
+}
+.prose-nexora pre {
+  background: var(--color-ink-950);
+  border: 1px solid var(--color-ink-700);
+  border-radius: 0.75rem;
+  padding: 1rem;
+  overflow-x: auto;
+  font-size: 0.875em;
+  line-height: 1.6;
+}
+.prose-nexora table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9em;
+  display: block;
+  overflow-x: auto;
+}
+.prose-nexora th,
+.prose-nexora td {
+  border: 1px solid var(--color-ink-700);
+  padding: 0.4em 0.7em;
+  text-align: left;
+}
+.prose-nexora th { background: var(--color-ink-800); }
+.prose-nexora hr { border-color: var(--color-ink-700); }
+
+/* Typing indicator */
+@keyframes nexora-bounce {
+  0%, 80%, 100% { transform: translateY(0); opacity: 0.35; }
+  40% { transform: translateY(-4px); opacity: 1; }
+}
+.typing-dot {
+  animation: nexora-bounce 1.2s infinite ease-in-out;
+}
+.typing-dot:nth-child(2) { animation-delay: 0.15s; }
+.typing-dot:nth-child(3) { animation-delay: 0.3s; }
+
+/* Pulsing ring around the mic while dictating */
+@keyframes nexora-pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, #ef4444 55%, transparent); }
+  100% { box-shadow: 0 0 0 10px transparent; }
+}
+.mic-live {
+  animation: nexora-pulse 1.4s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .typing-dot,
+  .mic-live {
+    animation: none;
+  }
+}
+
+/* Tailwind v4 resets buttons to the default cursor; restore the hand pointer */
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]),
+summary,
+label[for] {
+  cursor: pointer;
+}
+
+/* ── View transitions: centered logo ⇄ header logo (see ChatApp.tsx) ── */
+::view-transition-group(.logo-morph) {
+  animation-duration: 550ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+::view-transition-image-pair(.logo-morph) {
+  animation-name: nexora-logo-blur;
+}
+@keyframes nexora-logo-blur {
+  40% { filter: blur(1.5px); }
+}
+
+/* The page behind the logo crossfades quickly so the logo leads the motion. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 250ms;
+}
+
+/* Wordmark slides in once the logo has landed in the header. */
+.wordmark-enter {
+  animation: nexora-wordmark-in 350ms cubic-bezier(0.22, 1, 0.36, 1) 380ms both;
+}
+@keyframes nexora-wordmark-in {
+  from { opacity: 0; transform: translateX(-8px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  .wordmark-enter {
+    animation: none !important;
+  }
 }
