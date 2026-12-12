@@ -39,6 +39,27 @@ function getCtor(): SpeechRecognitionCtor | undefined {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition;
 }
 
+/** Brave exposes `navigator.brave.isBrave()`; it isn't in lib.dom. */
+type BraveNavigator = Navigator & { brave?: { isBrave?: () => Promise<boolean> } };
+
+const NETWORK_ERROR =
+  "Can't reach the speech service. Check your network, VPN or firewall, or try Chrome or Edge.";
+const BRAVE_ERROR =
+  "Brave blocks browser dictation (it sends audio to Google). Try Chrome or Edge instead.";
+
+/**
+ * Chromium reports `network` when its speech backend is unreachable. Brave blocks that
+ * backend on purpose, so tell Brave users that rather than blaming their connection.
+ */
+function explainNetworkError(): Promise<string> {
+  const isBrave = (navigator as BraveNavigator).brave?.isBrave?.();
+  if (!isBrave) return Promise.resolve(NETWORK_ERROR);
+  return isBrave.then(
+    (yes) => (yes ? BRAVE_ERROR : NETWORK_ERROR),
+    () => NETWORK_ERROR,
+  );
+}
+
 const noopSubscribe = () => () => {};
 
 interface Options {
@@ -87,6 +108,10 @@ export function useDictation({ onFinal }: Options) {
     };
     rec.onerror = (e) => {
       if (e.error === "no-speech" || e.error === "aborted") return;
+      if (e.error === "network") {
+        void explainNetworkError().then(setError);
+        return;
+      }
       setError(
         e.error === "not-allowed" || e.error === "service-not-allowed"
           ? "Microphone access was denied."

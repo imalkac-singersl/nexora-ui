@@ -35,7 +35,13 @@ export const CheckIcon = (p: IconProps) => (
   </Base>
 );
 
-export const SendIcon = (p: IconProps) => (
+export const ChevronDownIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="m6 9 6 6 6-6" />
+  </Base>
+);
+
+export const SendIcon =(p: IconProps) => (
   <Base {...p} strokeWidth={2.25}>
     <path d="M12 19V5M5 12l7-7 7 7" />
   </Base>

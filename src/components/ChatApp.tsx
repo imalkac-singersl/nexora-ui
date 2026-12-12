@@ -2,10 +2,12 @@
 
 import { startTransition, useEffect, useRef, useState, ViewTransition } from "react";
 import { isAbortError, sendMessage } from "@/lib/api";
+import { DEFAULT_MODEL_ID } from "@/lib/models";
 import type { Message } from "@/lib/types";
 import { Composer } from "./Composer";
 import { LogoMark, Wordmark } from "./Logo";
 import { MessageList } from "./MessageList";
+import { ModelSelector } from "./ModelSelector";
 import { EditIcon } from "./icons";
 
 const SUGGESTIONS = [
@@ -30,6 +32,8 @@ export function ChatApp() {
   // that follow can't pull it out of the view transition.
   const [started, setStarted] = useState(false);
   const [pending, setPending] = useState(false);
+  // Bedrock model used for the *next* message; changing it mid-chat is fine.
+  const [modelId, setModelId] = useState(DEFAULT_MODEL_ID);
   const controller = useRef<AbortController | null>(null);
 
   useEffect(() => () => controller.current?.abort(), []);
@@ -43,7 +47,7 @@ export function ChatApp() {
     controller.current = current;
     setPending(true);
     try {
-      const reply = await sendMessage(text, current.signal);
+      const reply = await sendMessage(text, modelId, current.signal);
       append({ id: newId(), role: "assistant", content: reply || "_(empty response)_" });
     } catch (err) {
       if (isAbortError(err)) return;
@@ -82,24 +86,30 @@ export function ChatApp() {
           started ? "border-ink-700/50" : "border-transparent"
         }`}
       >
-        {started && (
+        {started ? (
           <div className="flex items-center gap-2">
             <ViewTransition name={LOGO_TRANSITION} share="logo-morph" default="none">
               <LogoMark size={28} priority />
             </ViewTransition>
             <Wordmark className="wordmark-enter inline-block text-base" />
           </div>
+        ) : (
+          // Keeps the right-hand group pinned right while the welcome screen has no logo here.
+          <div />
         )}
-        {started && (
-          <button
-            onClick={reset}
-            className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-ink-300 hover:bg-ink-800 hover:text-ink-50"
-            title="Start over"
-          >
-            <EditIcon width={18} height={18} />
-            <span className="hidden sm:inline">New chat</span>
-          </button>
-        )}
+        <div className="flex items-center gap-1">
+          <ModelSelector value={modelId} onChange={setModelId} />
+          {started && (
+            <button
+              onClick={reset}
+              className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-ink-300 hover:bg-ink-800 hover:text-ink-50"
+              title="Start over"
+            >
+              <EditIcon width={18} height={18} />
+              <span className="hidden sm:inline">New chat</span>
+            </button>
+          )}
+        </div>
       </header>
 
       {started ? (

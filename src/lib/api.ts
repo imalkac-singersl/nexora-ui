@@ -1,13 +1,20 @@
 import { API_BASE_URL } from "./config";
 
-/** POST {API_BASE_URL}/chat with `{ message }`, returns the harness's `reply`. */
-export async function sendMessage(message: string, signal?: AbortSignal): Promise<string> {
+/**
+ * POST {API_BASE_URL}/chat with `{ message, model_id }`, returns the harness's `reply`.
+ * `model_id` is the Bedrock model the harness should pass to the Converse API.
+ */
+export async function sendMessage(
+  message: string,
+  modelId: string,
+  signal?: AbortSignal,
+): Promise<string> {
   let res: Response;
   try {
     res = await fetch(`${API_BASE_URL}/chat`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message }),
+      body: JSON.stringify({ message, model_id: modelId }),
       signal,
     });
   } catch (err) {
