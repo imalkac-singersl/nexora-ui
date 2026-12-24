@@ -13,8 +13,8 @@ export interface ModelOption {
  */
 export const MODELS: readonly ModelOption[] = [
   {
-    id: "global.amazon.nova-2-lite-v1:0",
-    label: "Amazon Nova 2 Lite",
+    id: "apac.amazon.nova-micro-v1:0",
+    label: "Amazon Nova Micro",
     description: "Fast and lightweight",
   },
   {
