@@ -3,6 +3,7 @@
 import { startTransition, useEffect, useRef, useState, ViewTransition } from "react";
 import { isAbortError, sendMessage } from "@/lib/api";
 import { DEFAULT_MODEL_ID } from "@/lib/models";
+import { clearHistory, fetchHistory, isAbortError, sendMessage } from "@/lib/api";
 import type { Message } from "@/lib/types";
 import { Composer } from "./Composer";
 import { LogoMark, Wordmark } from "./Logo";
@@ -34,9 +35,31 @@ export function ChatApp() {
   const [pending, setPending] = useState(false);
   // Bedrock model used for the *next* message; changing it mid-chat is fine.
   const [modelId, setModelId] = useState(DEFAULT_MODEL_ID);
+  // False until the saved history has been checked, so the welcome screen doesn't
+  // flash before an existing conversation appears.
+  const [loaded, setLoaded] = useState(false);
   const controller = useRef<AbortController | null>(null);
 
   useEffect(() => () => controller.current?.abort(), []);
+
+  // On load, resume the saved conversation if there is one; otherwise show the welcome screen.
+  useEffect(() => {
+    const ac = new AbortController();
+    fetchHistory(ac.signal)
+      .then((history) => {
+        if (history.length > 0) {
+          setMessages(history);
+          setStarted(true);
+        }
+      })
+      .catch(() => {
+        /* harness unreachable or no history: fall back to the welcome screen */
+      })
+      .finally(() => {
+        if (!ac.signal.aborted) setLoaded(true);
+      });
+    return () => ac.abort();
+  }, []);
 
   const append = (message: Message) => setMessages((prev) => [...prev, message]);
 
@@ -71,8 +94,20 @@ export function ChatApp() {
     setPending(false);
   };
 
-  const reset = () => {
+  const reset = async () => {
     stop();
+    // Clear the conversation on the harness first, so a reload doesn't bring it back.
+    try {
+      await clearHistory();
+    } catch (err) {
+      append({
+        id: newId(),
+        role: "assistant",
+        content: err instanceof Error ? err.message : "Couldn't start a new chat.",
+        error: true,
+      });
+      return;
+    }
     startTransition(() => {
       setStarted(false);
       setMessages([]);
@@ -112,7 +147,9 @@ export function ChatApp() {
         </div>
       </header>
 
-      {started ? (
+      {!loaded ? (
+        <div className="flex-1" aria-busy="true" />
+      ) : started ? (
         <>
           <div className="flex-1 overflow-y-auto">
             <MessageList messages={messages} pending={pending} />
